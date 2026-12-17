@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Layers, CalendarDays, ListChecks, Clock, Ban, CalendarCheck, Flag, Search, ArrowUpDown } from "lucide-react";
+import { Layers, CalendarDays, ListChecks, Clock, Ban, CalendarCheck, Flag, Search, ArrowUpDown, Sun, Moon } from "lucide-react";
 import work from "./data/work-items.json";
 import { people } from "./data/people-and-clients.json";
 
@@ -45,6 +45,7 @@ function WorkRow({ item }) {
         {item.owners.map(id => (
           <span key={id} className={"avatar " + id} title={names[id]} aria-label={names[id]}>{id}</span>
         ))}
+        <span className="fullNames">{item.owners.map(id => names[id]).join(", ")}</span>
       </div>
       <div className={late ? "late" : "date"}>
         {formatDate(item.due)}
@@ -70,9 +71,23 @@ function compareItems(a, b, sort) {
   return doneOrder || dateOrder || priorityOrder;
 }
 
+const extraItems = [];
+for (let copy = 2; copy <= 5; copy++) {
+  for (const item of work.items) {
+    extraItems.push({ ...item, id: item.id + "-" + copy });
+  }
+}
+const datasets = {
+  Normal: work.items,
+  Empty: [],
+  Overloaded: [...work.items, ...extraItems]
+};
+
 export default function App() {
   const [group, setGroup] = useState(groups[0]);
-  const items = work.items;
+  const [mode, setMode] = useState("Normal");
+  const [dark, setDark] = useState(localStorage.getItem("theme") === "dark");
+  const items = datasets[mode];
   const [search, setSearch] = useState("");
   const [client, setClient] = useState("");
   const [status, setStatus] = useState("");
@@ -98,11 +113,23 @@ export default function App() {
   visible.sort((a, b) => compareItems(a, b, sort));
 
   return (
-    <>
+    <div className={dark ? "app dark" : "app"}>
       <header>
         <div className="wrap bar">
           <div className="logo"><Layers size={25} />Forma Studio</div>
           <span className="section">Production</span>
+          <select className="mode" aria-label="Data state" value={mode} onChange={e => {
+            setMode(e.target.value);
+            clearFilters();
+          }}>
+            {Object.keys(datasets).map(key => <option key={key} value={key}>{key} ({datasets[key].length})</option>)}
+          </select>
+          <button className="theme" aria-label="Toggle dark mode" aria-pressed={dark} onClick={() => {
+            setDark(!dark);
+            localStorage.setItem("theme", dark ? "light" : "dark");
+          }}>
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
         </div>
       </header>
       <main className="wrap">
@@ -153,10 +180,10 @@ export default function App() {
             <span>Task</span><span>Client</span><span>Status</span>
             <span>Priority</span><span>Owners</span><span>Due date</span>
           </div>
-          {visible.length === 0 && <p className="empty">No matching tasks. Try clearing your filters.</p>}
+          {visible.length === 0 && <p className="empty">{items.length ? "No matching tasks. Try clearing your filters." : "No work yet. Tasks will appear here when added."}</p>}
           {visible.map(item => <WorkRow key={item.id} item={item} />)}
         </section>
       </main>
-    </>
+    </div>
   );
 }

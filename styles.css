@@ -136,3 +136,70 @@ input:focus { outline: none; }
 .results { padding: 0 22px 14px; color: var(--muted); font-size: 13px; }
 .results button { color: var(--purple); font-weight: bold; }
 .empty { text-align: center; padding: 44px 15px; color: var(--muted); }
+
+.app { min-height: 100vh; background: var(--bg); color: var(--ink); padding-bottom: 1px; }
+.mode { margin-left: auto; height: 35px; }
+.theme { display: grid; place-items: center; width: 35px; height: 35px; padding: 0; }
+.theme:hover, select:hover { border-color: var(--purple); }
+.fullNames { display: none; }
+.dark {
+  color-scheme: dark;
+  --bg: #141521;
+  --surface: #1d1f30;
+  --ink: #f2f3ff;
+  --muted: #b3b7d0;
+  --line: #34374c;
+  --purple: #b3a3ff;
+  --danger: #ff8a98;
+}
+.dark .cards button:not([aria-pressed=true]) {
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tone) 30%, var(--surface));
+}
+.dark .status, .dark .avatar { filter: brightness(.9); }
+
+@media (max-width: 1000px) {
+  .wrap { width: 95%; }
+  .row { grid-template-columns: 2fr 1.25fr 1fr .8fr .7fr .7fr; padding: 14px; gap: 6px; }
+  .tools { padding: 14px; }
+  .cards { gap: 10px; }
+  .status { padding: 5px 7px; }
+}
+
+@media (max-width: 840px) {
+  .wrap { width: 92%; }
+  .section, .labels, .avatar { display: none; }
+  .heading { margin: 20px 0 14px; }
+  .heading span { font-size: 12px; }
+  h1 { font-size: 26px; }
+  .cards { grid-template-columns: 1fr 1fr; margin-bottom: 16px; }
+  .cards button { padding: 12px 15px; border-radius: 12px; font-size: 13px; }
+  .cards b { font-size: 26px; margin-top: 5px; }
+  .pattern { bottom: -107px; }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; }
+  .search, .sort { grid-column: 1 / -1; width: 100%; }
+  .sort select { flex: 1; }
+  article.row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "task due" "client client" "status priority" "owners owners";
+    gap: 9px;
+    padding: 18px 15px;
+  }
+  .task { grid-area: task; }
+  .client { grid-area: client; color: var(--muted); }
+  .client small { display: inline; font-size: inherit; }
+  .client small::before { content: " · "; }
+  .date, .late { grid-area: due; text-align: right; align-self: start; }
+  .priority { grid-area: priority; justify-self: end; }
+  .status { grid-area: status; }
+  .owners { grid-area: owners; color: var(--muted); font-size: 12px; }
+  .fullNames { display: inline; }
+  .fullNames::before { content: "Assigned to "; }
+}
+@media (max-width: 540px) {
+  .logo { font-size: 16px; gap: 5px; }
+  .mode { font-size: 12px; padding: 0 4px; max-width: 39%; }
+  .heading { align-items: start; flex-direction: column; gap: 2px; }
+  .tools { gap: 7px; padding: 12px; }
+  .tools select { padding-left: 4px; font-size: 12px; }
+}
