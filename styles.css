@@ -175,7 +175,7 @@ input:focus { outline: none; }
   .cards { grid-template-columns: 1fr 1fr; margin-bottom: 16px; }
   .cards button { padding: 12px 15px; border-radius: 12px; font-size: 13px; }
   .cards b { font-size: 26px; margin-top: 5px; }
-  .pattern { bottom: -107px; }
+  .pattern { bottom: -124px; }
   .tools { display: grid; grid-template-columns: 1fr 1fr; }
   .search, .sort { grid-column: 1 / -1; width: 100%; }
   .sort select { flex: 1; }
@@ -202,4 +202,9 @@ input:focus { outline: none; }
   .heading { align-items: start; flex-direction: column; gap: 2px; }
   .tools { gap: 7px; padding: 12px; }
   .tools select { padding-left: 4px; font-size: 12px; }
+}
+
+@media (min-width: 841px) {
+  .labels { position: sticky; top: 0; z-index: 1; }
+  section { overflow: clip; }
 }
