@@ -1,99 +1,94 @@
-import React from "react";
-import workData from "./data/work-items.json";
+import React, { useState } from "react";
+import { Layers, CalendarDays, ListChecks, Clock, Ban, CalendarCheck, Flag } from "lucide-react";
+import work from "./data/work-items.json";
+import { people } from "./data/people-and-clients.json";
 
-const STATUS_LABELS = {
+const today = work.today;
+const names = Object.fromEntries(people.map(person => [person.initials, person.name]));
+const statuses = {
   todo: "To do",
   in_progress: "In progress",
   client_review: "Client review",
   blocked: "Blocked",
-  done: "Done",
+  done: "Done"
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-function formatDue(iso) {
-  const [, month, day] = iso.split("-").map(Number);
-  return `${MONTHS[month - 1]} ${day}`;
+function isLate(item) {
+  return item.status !== "done" && item.due < today;
 }
 
-function WorkRow({ item, today }) {
-  const done = item.status === "done";
-  const overdue = !done && item.due < today;
+const groups = [
+  { label: "All work", icon: ListChecks, match: () => true },
+  { label: "Overdue", icon: Clock, match: isLate },
+  { label: "Due today", icon: CalendarCheck, match: item => item.due === today && item.status !== "done" },
+  { label: "Blocked", icon: Ban, match: item => item.status === "blocked" }
+];
+
+function formatDate(date, options = { month: "short", day: "numeric" }) {
+  return new Date(date + "T00:00:00").toLocaleDateString("en-US", options);
+}
+
+function WorkRow({ item }) {
+  const late = isLate(item);
+  const daysLate = (Date.parse(today) - Date.parse(item.due)) / 86400000;
 
   return (
-    <tr className={done ? "is-done" : ""}>
-      <td className="id">{item.id}</td>
-      <td className="title">{item.title}</td>
-      <td className="client">{item.client}</td>
-      <td className="brand-cell">{item.brand}</td>
-      <td className="type">{item.type}</td>
-      <td>
-        <span className={`status ${item.status}`}>{STATUS_LABELS[item.status]}</span>
-      </td>
-      <td>
-        <span className={`priority ${item.priority}`}>{item.priority}</span>
-      </td>
-      <td className="owners">{item.owners.join(" · ")}</td>
-      <td className={overdue ? "due is-overdue" : "due"}>{formatDue(item.due)}</td>
-    </tr>
+    <article className="row">
+      <div className="task">
+        <strong>{item.title}</strong>
+        <small>{item.id} · {item.type}</small>
+      </div>
+      <div className="client">{item.client}<small>{item.brand}</small></div>
+      <span className={"status " + item.status}>{statuses[item.status]}</span>
+      <span className={"priority " + item.priority}><Flag size={14} />{item.priority}</span>
+      <div className="owners">
+        {item.owners.map(id => (
+          <span key={id} className={"avatar " + id} title={names[id]} aria-label={names[id]}>{id}</span>
+        ))}
+      </div>
+      <div className={late ? "late" : "date"}>
+        {formatDate(item.due)}
+        {late && <small>{daysLate} {daysLate === 1 ? "day" : "days"} late</small>}
+        {item.due === today && item.status !== "done" && <small>Today</small>}
+      </div>
+    </article>
   );
 }
 
 export default function App() {
-  const { today, items } = workData;
-  const clients = [...new Set(items.map(item => item.client))];
+  const [group, setGroup] = useState(groups[0]);
+  const items = work.items;
+  const visible = items.filter(group.match);
 
   return (
     <>
-      <aside className="sidebar">
-        <div className="brand">Workspace</div>
-        <nav>
-          <p className="nav-label">Production</p>
-          <a className="nav-link is-active" href="#">All work</a>
-          <a className="nav-link" href="#">Shoots</a>
-          <a className="nav-link" href="#">Post</a>
-          <a className="nav-link" href="#">Deliveries</a>
-
-          <p className="nav-label">Clients</p>
-          <div>
-            {clients.map(client => (
-              <a key={client} className="nav-link" href="#">{client}</a>
-            ))}
-          </div>
-
-          <p className="nav-label">Internal</p>
-          <a className="nav-link" href="#">Admin</a>
-          <a className="nav-link" href="#">Hiring</a>
-        </nav>
-      </aside>
-
-      <main className="main">
-        <header className="page-head">
-          <p className="eyebrow">Production</p>
+      <header>
+        <div className="wrap bar">
+          <div className="logo"><Layers size={25} />Forma Studio</div>
+          <span className="section">Production</span>
+        </div>
+      </header>
+      <main className="wrap">
+        <div className="heading">
           <h1>All work</h1>
-          <p className="subtitle">{items.length} items across {clients.length} clients</p>
-        </header>
-
-        <table className="work-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Title</th>
-              <th>Client</th>
-              <th>Brand</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th>Priority</th>
-              <th>Owners</th>
-              <th>Due</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map(item => (
-              <WorkRow key={item.id} item={item} today={today} />
-            ))}
-          </tbody>
-        </table>
+          <span><CalendarDays size={16} />{formatDate(today, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</span>
+        </div>
+        <div className="cards">
+          {groups.map(option => (
+            <button key={option.label} aria-pressed={group === option} onClick={() => setGroup(option)}>
+              <span><option.icon size={18} />{option.label}</span>
+              <b>{items.filter(option.match).length}</b>
+              <div className="pattern" />
+            </button>
+          ))}
+        </div>
+        <section>
+          <div className="row labels">
+            <span>Task</span><span>Client</span><span>Status</span>
+            <span>Priority</span><span>Owners</span><span>Due date</span>
+          </div>
+          {visible.map(item => <WorkRow key={item.id} item={item} />)}
+        </section>
       </main>
     </>
   );
