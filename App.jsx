@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Layers, CalendarDays, ListChecks, Clock, Ban, CalendarCheck, Flag } from "lucide-react";
+import { Layers, CalendarDays, ListChecks, Clock, Ban, CalendarCheck, Flag, Search, ArrowUpDown } from "lucide-react";
 import work from "./data/work-items.json";
 import { people } from "./data/people-and-clients.json";
 
@@ -55,10 +55,47 @@ function WorkRow({ item }) {
   );
 }
 
+const priorities = ["urgent", "high", "normal", "low"];
+const clients = [...new Set(work.items.map(item => item.client))];
+
+function compareItems(a, b, sort) {
+  const dateOrder = a.due.localeCompare(b.due);
+  const priorityOrder = priorities.indexOf(a.priority) - priorities.indexOf(b.priority);
+
+  if (sort === "Due date") return dateOrder;
+  if (sort === "Priority") return priorityOrder || dateOrder;
+  if (sort === "Task name") return a.title.localeCompare(b.title);
+
+  const doneOrder = Number(a.status === "done") - Number(b.status === "done");
+  return doneOrder || dateOrder || priorityOrder;
+}
+
 export default function App() {
   const [group, setGroup] = useState(groups[0]);
   const items = work.items;
-  const visible = items.filter(group.match);
+  const [search, setSearch] = useState("");
+  const [client, setClient] = useState("");
+  const [status, setStatus] = useState("");
+  const [sort, setSort] = useState("Focus first");
+
+  function clearFilters() {
+    setGroup(groups[0]);
+    setSearch("");
+    setClient("");
+    setStatus("");
+  }
+
+  const visible = items.filter(item => {
+    if (!group.match(item)) return false;
+    if (client && item.client !== client) return false;
+    if (status && item.status !== status) return false;
+
+    const owners = item.owners.map(id => names[id]);
+    const fields = [item.title, item.id, item.type, item.client, item.brand, item.priority, ...item.owners, ...owners];
+    return fields.join(" ").toLowerCase().includes(search.trim().toLowerCase());
+  });
+
+  visible.sort((a, b) => compareItems(a, b, sort));
 
   return (
     <>
@@ -83,10 +120,40 @@ export default function App() {
           ))}
         </div>
         <section>
+          <div className="tools">
+            <label className="search">
+              <Search size={17} />
+              <input type="search" aria-label="Search tasks" placeholder="Search tasks, brands or owners" value={search} onChange={e => setSearch(e.target.value)} />
+            </label>
+            <select aria-label="Client" value={client} onChange={e => setClient(e.target.value)}>
+              <option value="">All clients</option>
+              {clients.map(name => <option key={name}>{name}</option>)}
+            </select>
+            <select aria-label="Status" value={status} onChange={e => setStatus(e.target.value)}>
+              <option value="">All statuses</option>
+              {Object.keys(statuses).map(key => <option key={key} value={key}>{statuses[key]}</option>)}
+            </select>
+            <label className="sort">
+              <ArrowUpDown size={15} />
+              <select aria-label="Sort tasks" value={sort} onChange={e => setSort(e.target.value)}>
+                <option>Focus first</option>
+                <option>Due date</option>
+                <option>Priority</option>
+                <option>Task name</option>
+              </select>
+            </label>
+          </div>
+          {(client || status || search || group !== groups[0]) && (
+            <div className="results">
+              <span aria-live="polite">{visible.length} of {items.length} tasks</span>
+              <button onClick={clearFilters}>Clear filters</button>
+            </div>
+          )}
           <div className="row labels">
             <span>Task</span><span>Client</span><span>Status</span>
             <span>Priority</span><span>Owners</span><span>Due date</span>
           </div>
+          {visible.length === 0 && <p className="empty">No matching tasks. Try clearing your filters.</p>}
           {visible.map(item => <WorkRow key={item.id} item={item} />)}
         </section>
       </main>
