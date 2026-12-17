@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Layers, CalendarDays, ListChecks, Clock, Ban, CalendarCheck, Flag, Search, ArrowUpDown, Sun, Moon } from "lucide-react";
+import { ListChecks, Clock, Ban, CalendarCheck, Search, ArrowUpDown, Sun, Moon } from "lucide-react";
 import work from "./data/work-items.json";
 import { people } from "./data/people-and-clients.json";
 
@@ -33,28 +33,32 @@ function WorkRow({ item }) {
   const daysLate = (Date.parse(today) - Date.parse(item.due)) / 86400000;
 
   return (
-    <article className="row">
-      <div className="task">
-        <strong>{item.title}</strong>
-        <small>{item.id} · {item.type}</small>
-      </div>
-      <div className="client">{item.client}<small>{item.brand}</small></div>
-      <span className={"status " + item.status}>{statuses[item.status]}</span>
-      <span className={"priority " + item.priority}><Flag size={14} />{item.priority}</span>
-      <div className="owners">
-        {item.owners.map(id => (
-          <span key={id} className={"avatar " + id} title={names[id]} aria-label={names[id]}>{id}</span>
-        ))}
+    <tr className={item.status === "done" ? "is-done" : ""}>
+      <td className="id">{item.id}</td>
+      <td className="title">{item.title}</td>
+      <td className="client">{item.client}</td>
+      <td className="brand-cell">{item.brand}</td>
+      <td className="type">{item.type}</td>
+      <td className="state"><span className={"status " + item.status}>{statuses[item.status]}</span></td>
+      <td className={"priority " + item.priority}>{item.priority}</td>
+      <td className="owners">
+        <span title={item.owners.map(id => names[id]).join(", ")}>{item.owners.join(" · ")}</span>
         <span className="fullNames">{item.owners.map(id => names[id]).join(", ")}</span>
-      </div>
-      <div className={late ? "late" : "date"}>
+      </td>
+      <td className={late ? "due is-overdue" : "due"}>
         {formatDate(item.due)}
         {late && <small>{daysLate} {daysLate === 1 ? "day" : "days"} late</small>}
         {item.due === today && item.status !== "done" && <small>Today</small>}
-      </div>
-    </article>
+      </td>
+    </tr>
   );
 }
+
+const stages = {
+  Shoots: ["Shoot Prep", "Script", "Storyboard"],
+  Post: ["Thumbnail", "Caption Copy", "Sound Mix", "Edit Feedback", "Online Cut", "Colour Grade", "Offline Cut"],
+  Deliveries: ["Final Delivery"]
+};
 
 const priorities = ["urgent", "high", "normal", "low"];
 const clients = [...new Set(work.items.map(item => item.client))];
@@ -84,6 +88,7 @@ const datasets = {
 };
 
 export default function App() {
+  const [stage, setStage] = useState("");
   const [group, setGroup] = useState(groups[0]);
   const [mode, setMode] = useState("Normal");
   const [dark, setDark] = useState(localStorage.getItem("theme") === "dark");
@@ -94,13 +99,15 @@ export default function App() {
   const [sort, setSort] = useState("Focus first");
 
   function clearFilters() {
+    setStage("");
     setGroup(groups[0]);
     setSearch("");
     setClient("");
     setStatus("");
   }
 
-  const visible = items.filter(item => {
+  const scoped = items.filter(item => !stage || stages[stage].includes(item.type));
+  const visible = scoped.filter(item => {
     if (!group.match(item)) return false;
     if (client && item.client !== client) return false;
     if (status && item.status !== status) return false;
@@ -114,35 +121,54 @@ export default function App() {
 
   return (
     <div className={dark ? "app dark" : "app"}>
-      <header>
-        <div className="wrap bar">
-          <div className="logo"><Layers size={25} />Forma Studio</div>
-          <span className="section">Production</span>
-          <select className="mode" aria-label="Data state" value={mode} onChange={e => {
-            setMode(e.target.value);
-            clearFilters();
-          }}>
-            {Object.keys(datasets).map(key => <option key={key} value={key}>{key} ({datasets[key].length})</option>)}
-          </select>
-          <button className="theme" aria-label="Toggle dark mode" aria-pressed={dark} onClick={() => {
-            setDark(!dark);
-            localStorage.setItem("theme", dark ? "light" : "dark");
-          }}>
-            {dark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-        </div>
-      </header>
-      <main className="wrap">
-        <div className="heading">
-          <h1>All work</h1>
-          <span><CalendarDays size={16} />{formatDate(today, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</span>
-        </div>
+      <aside className="sidebar">
+        <div className="brand">Workspace</div>
+        <nav>
+          <p className="nav-label">Production</p>
+          <button className="nav-link" aria-pressed={!stage && !client} onClick={clearFilters}>All work</button>
+          {Object.keys(stages).map(name => (
+            <button className="nav-link" key={name} aria-pressed={stage === name} onClick={() => {
+              clearFilters();
+              setStage(name);
+            }}>{name}</button>
+          ))}
+          <p className="nav-label">Clients</p>
+          {clients.map(name => (
+            <button className="nav-link" key={name} aria-pressed={client === name} onClick={() => {
+              clearFilters();
+              setClient(name);
+            }}>{name}</button>
+          ))}
+        </nav>
+      </aside>
+      <main className="main">
+        <header className="page-head">
+          <div>
+            <p className="eyebrow">Production</p>
+            <h1>{stage || "All work"}</h1>
+            <p className="subtitle">{scoped.length} items across {new Set(scoped.map(item => item.client)).size} clients</p>
+          </div>
+          <div className="settings">
+            <span>{formatDate(today, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</span>
+            <select className="mode" aria-label="Data state" value={mode} onChange={e => {
+              setMode(e.target.value);
+              clearFilters();
+            }}>
+              {Object.keys(datasets).map(key => <option key={key} value={key}>{key} ({datasets[key].length})</option>)}
+            </select>
+            <button className="theme" aria-label="Toggle dark mode" aria-pressed={dark} onClick={() => {
+              setDark(!dark);
+              localStorage.setItem("theme", dark ? "light" : "dark");
+            }}>
+              {dark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          </div>
+        </header>
         <div className="cards">
           {groups.map(option => (
             <button key={option.label} aria-pressed={group === option} onClick={() => setGroup(option)}>
               <span><option.icon size={18} />{option.label}</span>
-              <b>{items.filter(option.match).length}</b>
-              <div className="pattern" />
+              <b>{scoped.filter(option.match).length}</b>
             </button>
           ))}
         </div>
@@ -170,18 +196,24 @@ export default function App() {
               </select>
             </label>
           </div>
-          {(client || status || search || group !== groups[0]) && (
+          {(stage || client || status || search || group !== groups[0]) && (
             <div className="results">
-              <span aria-live="polite">{visible.length} of {items.length} tasks</span>
+              <span aria-live="polite">{visible.length} of {scoped.length} tasks</span>
               <button onClick={clearFilters}>Clear filters</button>
             </div>
           )}
-          <div className="row labels">
-            <span>Task</span><span>Client</span><span>Status</span>
-            <span>Priority</span><span>Owners</span><span>Due date</span>
-          </div>
+          <table className="work-table" aria-label="Production tasks">
+            <thead>
+              <tr>
+                <th>ID</th><th>Title</th><th>Client</th><th>Brand</th><th>Type</th>
+                <th>Status</th><th>Priority</th><th>Owners</th><th>Due</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map(item => <WorkRow key={item.id} item={item} />)}
+            </tbody>
+          </table>
           {visible.length === 0 && <p className="empty">{items.length ? "No matching tasks. Try clearing your filters." : "No work yet. Tasks will appear here when added."}</p>}
-          {visible.map(item => <WorkRow key={item.id} item={item} />)}
         </section>
       </main>
     </div>

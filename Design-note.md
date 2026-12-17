@@ -16,7 +16,7 @@ The Blocked card brings those jobs together regardless of deadline. Owner initia
 
 ### What changed and why
 
-I removed the inactive sidebar and moved clients into a working filter. I grouped brand with client and placed ID and type under the task title. The IDs matter because several jobs have identical titles. On phones, the same information stacks vertically so the deadline stays beside the title. On longer lists, desktop column headings stay visible while scrolling.
+I kept the cream palette, original fonts, sidebar and nine desktop columns so existing users can find familiar fields. Production and client links now filter real tasks. I left out Admin and Hiring because the starter has no screens for them. IDs distinguish jobs with identical titles. On phones, the same information stacks vertically so the deadline stays beside the title. On longer lists, desktop column headings stay visible while scrolling.
 
 ### AI use
 
